@@ -1,136 +1,136 @@
 # 3D 디자인 및 에셋 제작 계획서 (`design/plan.md`)
 
-본 문서는 Blender 3D 모델링 및 Unity 연동을 위한 **에셋 제작 상세 작업 목록(WBS)**을 정의합니다.
+본 문서는 **PROJECT: TARTARUS (`sample.md` 다크 SF 바이오 호러 전술 FPS)** 구현을 위한 Blender 3D 모델링, 3D 다층 수직 오픈스카이 아레나 환경, 라이팅/비전 효과, 사이버네틱 HUD 디자인 및 Unity 연동 **상세 작업 목록(WBS)**을 정의합니다.
 
 ---
 
-## 작업 진행 현황 요약
+## 작업 진행 현황 요약 (새 세션 기준)
 
-```mermaid
-gantt
-    title 디자인 및 에셋 스프린트 로드맵
-    dateFormat  YYYY-MM-DD
-    section Phase 1: Environment
-    모듈러 벽/바닥 및 엄폐물 블록아웃   :active, d1, 2026-11-07, 1d
-    PBR 텍스처링 및 FBX 익스포트        :d2, after d1, 1d
-    section Phase 2: Weapons
-    무기 3종 모델링 및 소켓 배치       :d3, after d1, 2d
-    section Phase 3: Player Body
-    플레이어 전신 1인칭 바디 및 리그     :d4, after d3, 2d
-    자세별 포즈 (서기/앉기/포복)        :d5, after d4, 1d
-    section Phase 4: Enemies (5종)
-    공통 베이스 안드로이드 바디         :d6, after d4, 1d
-    5종 모듈러 파츠 및 텍스처 배리에이션:d7, after d6, 2d
-    section Phase 5: Unity Prefabs
-    Unity 임포트, 머티리얼 및 프리팹 조립:d8, after d7, 1d
-```
+| Phase | 대상 | 상태 | 비고 |
+|---|---|---|---|
+| **Phase 1** | 3D 환경 모듈 15종 (`Environment/`) | **모델 완료** | `work1~3.blend` 분할·스케일·`Z=0` 피벗 완료 / 라이팅·스카이박스(Unity) 대기 |
+| **Phase 2** | 무기 21종 + 탄환 9종 (`Weapons/`) | **모델 완료** | 메인 5종 + 보조 16종 + 탄환 9종 (정적 메쉬 + 소켓) |
+| **Phase 3** | 플레이어 아바타 6종 (`Characters/Players/`) | **리깅 완료** | 메쉬 링크 복구 + Armature + 120f `*_Combat_Idle` 적용 (`rig_all_characters_and_monsters.py`) |
+| **Phase 4** | 몬스터 5종 + 보스 1종 (`Characters/Monsters/`) | **애니메이션·FBX 완료** | `Stalker`(`Idle/Run/Attack`+발 스키닝 교정), `GuardianBeast`(`Idle/Run/Attack`), 보스 `ArchDreadRaze`(`Fly/Breath`) 키프레임 제작 및 Unity FBX·Animator 연동 완료 |
+| **Phase 5** | 사이버네틱 HUD & 비전 필터 (`UI/`) | **기본 완료** | `FPSHUD.cs` 사이버네틱 크로스헤어, 히트마커, 실시간 잔탄수, 몬스터 체력 바 및 조작 가이드 연동 |
+| **Phase 6** | 오디오 & VFX | **연동 완료** | `Hit Impact Effects`, `100 Best Effects Pack`, `SoldierSoundsPack` 피탄/폭발/장전/사격 엔진 연동 완료 |
 
 ---
 
 ## 세부 제작 목록 (Checklist)
 
-### Phase 1: 모듈러 환경 & 엄폐물 에셋 (`design/Environment/`)
-> 맵 구성의 기본이 되는 조립식 타일 및 엄폐물 프랍
+### Phase 1: 3D 다층 수직 오픈스카이 아레나 & 환경 라이팅 (`design/Environment/`)
+> 단순 2D 복도가 아닌 **고저차(수직성)와 열린 하늘(Open-Sky)**을 지원하는 3D 배틀 아레나 (보스 비행 및 상/하층 전술 사격 지원)
 
-- [ ] **바닥 및 벽 모듈 (4m 그리드)**
-  - [ ] `SM_Floor_4x4.blend` (4.0m × 4.0m × 0.2m 기본 바닥 타일)
-  - [ ] `SM_Wall_4x3.blend` (4.0m × 0.4m × 3.0m 기본 외벽/내벽)
-  - [ ] `SM_Wall_Corner.blend` (1.0m × 1.0m × 3.0m 코너 연결 기둥)
-- [ ] **엄폐물 프랍 (규격 엄수, 바닥면 피벗 Z=0)**
-  - [ ] `SM_Cover_Half_01.blend` (1.5m × 0.6m × **1.0m** 콘크리트 전술 방호벽 / 앉아서 사격 가능)
-  - [ ] `SM_Cover_Full_01.blend` (1.0m × 1.0m × **2.2m** 육각 방탄 기둥 / 완전 은폐 가능)
-- [ ] **FBX 익스포트 & Unity 검증**: 그리드 스냅 정합성 및 충돌체(Collider) 확인.
+- [x] **1. 수직 동선 & 공중 보행로 모듈러 구조물 (`work2.blend` 분할 및 Blender 정규화 완료)**
+  - [x] `SM_Catwalk_Straight_6m.blend` (길이 6.0m 격자형 철제 공중 보행로, 양측 안전 난간 포함, Z=0 정렬)
+  - [x] `SM_Catwalk_Platform_4x4.blend` (4.0m × 4.0m 2층/3층 저격 및 방어용 중앙 발판, Z=0 정렬)
+  - [x] `SM_Stairs_Industrial_4m.blend` (수직 4.0m 고저차 연결용 철제 지그재그 산업 계단, Z=0 정렬)
+  - [x] `SM_Ramp_Access_4m.blend` (길이 6.0m 경사각 화물/차량 램프, Z=0 정렬)
+  - [x] `SM_Sniper_Tower_Octa.blend` (높이 8.0m 팔각형 다층 감시 저격 타워 구조물 + 사다리 통합, Z=0 정렬)
 
----
+- [x] **2. 오픈스카이 골조 & 지형/벽체 모듈 (`work1.blend` 분할 및 Blender 정규화 완료)**
+  - [x] `SM_Truss_Arch_OpenSky.blend` (폭 8.0m 천장이 뚫려 하늘과 보스 비행이 노출되는 오픈 트러스 철골 아치, Z=0 정렬)
+  - [x] `SM_Crater_Floor_8x8.blend` (8.0m × 7.1m 외계 암석 및 강화 금속 혼합 분화구 지면, Z=0 정렬)
+  - [x] `SM_Blast_Wall_4m.blend` (높이 5.0m 외곽 경계선용 중장갑 방폭벽, Z=0 정렬)
+  - [x] `SM_Blast_Wall_Doorway_4m.blend` (높이 5.0m 유압 해치 게이트형 방폭벽, 좌우 파트 통합 및 Z=0 정렬)
+  - [x] `SM_Rock_Debris_Slope.blend` (높이 4.0m 점프 또는 도보로 고지대 우회가 가능한 자연 암석 슬로프 지형, Z=0 정렬)
 
-### Phase 2: 무기 에셋 3종 (`design/Weapons/`)
-> 1인칭 시야각에 노출되는 고품질 무기 및 소켓 세팅
+- [x] **3. 입체 전술 엄폐물 & 공중 프랍 (`work3.blend` 분할 및 Blender 정규화 완료, 바닥면 피벗 Z=0)**
+  - [x] `SM_Cover_Low_Barricade.blend` (1.93m × 0.75m × **1.0m** 앉아쏴/시야확보 전술 바리케이드)
+  - [x] `SM_Cover_High_HexPillar.blend` (1.24m × 1.22m × **2.4m** 전신 은폐형 육각 서버 기둥)
+  - [x] `SM_Crane_Suspended_Cargo.blend` (5.0m × 2.81m × 3.31m 공중 컨테이너 프랍)
+  - [x] `SM_Cryo_Containment_Tank.blend` (2.2m × 1.15m × 1.12m 생체 발광 액체 전술 장애물 탱크)
+  - [x] `SM_Debris_Rock_Mound.blend` (2.11m × 2.4m × 1.24m 암석/폐기물 엄폐 더미)
 
-- [ ] **1. `Wep_MachineGun.blend` (돌격 소총/기관총)**
-  - [ ] 본체(Body) 및 탈착식 탄창(Magazine) 분리 모델링
-  - [ ] 소켓 배치: `Socket_Grip`(손 파지점), `Socket_Muzzle`(총구), `Socket_Ejector`(탄피 배출)
-  - [ ] PBR 머티리얼: 무광 밀리터리 금속 질감
-- [ ] **2. `Wep_PlasmaCaster.blend` (프레데터식 단발 레이저 캐논)**
-  - [ ] 미래형 각진 총신 및 발광형 에너지 코어 모델링
-  - [ ] 소켓 배치: `Socket_Grip`, `Socket_Muzzle`
-  - [ ] 머티리얼: 어두운 외장 합금 + Emissive(발광) 블루/레드 에너지 셀
-- [ ] **3. `Wep_CombatKnife.blend` (전술 단검 / 에너지 나이프)**
-  - [ ] 인체공학적 그립 및 칼날(Blade) 모델링
-  - [ ] 소켓 배치: `Socket_Grip`
-  - [ ] 머티리얼: 카본 파이버 손잡이 + 특수합금 날
-
----
-
-### Phase 3: 플레이어 1인칭 전신 바디 (`design/Characters/`)
-> 아래를 내려다보았을 때 자기 팔다리가 보이는 True First-Person 리그
-
-- [ ] **`SK_Player_FullBody.blend` (플레이어 전신)**
-  - [ ] 1인칭 손/팔 고해상도 디테일 (전술 장갑, 전투복 소매)
-  - [ ] 몸통(가슴/복부) 및 하체(허벅지, 무릎, 군화) 모델링
-  - [ ] 카메라 장착용 본: `Head` (머리 메시는 1인칭 시야 방해 방지용 분리)
-  - [ ] 무기 장착 소켓: 오른손 `Socket_Weapon_R`
-- [ ] **자세별 기본 포즈/동기화 세팅**
-  - [ ] **서기 (Stand)**: 표준 1인칭 전방 자세
-  - [ ] **앉기 (Crouch)**: 굽힌 무릎이 시야 하단에 노출되는 자세
-  - [ ] **포복 (Prone)**: 바닥에 양팔을 대고 다리를 뒤로 뻗어 엎드린 포즈
+- [ ] **4. 오픈스카이 다크 SF 라이팅 & 대기 연출**
+  - [ ] 개방된 상공 외계 행성 스카이박스 및 딥 네이비 지수 안개(`FogExp2`)
+  - [ ] 지상 하층 저조도 앰비언트 라이트 + 2층 캣워크 시안 LED 가이드 스트립
+  - [ ] 개방된 천장에서 떨어지는 지향성 메인 문라이트(Moonlight/Sunlight) 및 비상 점멸등 연출
 
 ---
 
-### Phase 4: 적 캐릭터 5종 (`design/Characters/`)
-> 공통 베이스 바디 1종 + 5종 모듈러 파츠 결합
+### Phase 2: 무기 에셋 5종 (`gun.png` 레퍼런스 기준 — Tripo 3D 5종 분할 및 개별 `.blend` 분리 완료)
+> 1인칭 시야 우하단에 배치되는 하이테크 미래형 무기군. Tripo 3D 106개 파트를 5종 무기로 공간 분할하여 정규화 및 소켓 장착 완료.
 
-- [ ] **공통 베이스: `CH_Enemy_Base.blend`**
-  - [ ] SF 전술 안드로이드 휴머노이드 프레임 (키 1.8m)
-  - [ ] 흉부 중앙 발광형 에너지 코어(`Heart_Core`) 모델링 (심장샷 시각 식별용)
-  - [ ] 공통 스켈레톤 리그 및 파츠 장착 소켓 정의
-- [ ] **원거리 2종**
-  - [ ] `CH_Striker`: 전술 흉갑 아머 + 바이저 헬멧 + 소총 파지 리그
-  - [ ] `CH_PlasmaHeavy`: 헤비 아머 팩 + 어깨 견착식 캐논 마운트
-- [ ] **근거리 3종**
-  - [ ] `CH_ScoutRunner`: 경량 프레임 + 유선형 무릎 관절 + 단검 파지
-  - [ ] `CH_Bruiser`: 대형 전술 쉴드(방패) + 완충형 어깨 장갑
-  - [ ] `CH_Stalker`: 스텔스 위장 텍스처 + 양손 듀얼 블레이드
-- [ ] **대형 보스: `CH_Boss_Goliath.blend`**
-  - [ ] **3.5m ~ 4.0m 크기의 압도적인 거대 결전 메카 프레임**
-  - [ ] 양 어깨 개폐식 8연장 마이크로 미사일 포드 (`Pod_Missile_L/R`)
-  - [ ] 흉부 대형 오버차지 플라즈마 빔 렌즈 (`Core_Beam_Emitter`)
-  - [ ] 양팔 중장갑 무장: 오른팔 듀얼 헤비 개틀링, 왼팔 지면 강타용 육중한 파쇄 너클
-  - [ ] 페이즈 2 광폭화 연출용 추가 발광/부스터 파츠 및 연기 배출구(Exhaust)
-- [ ] **텍스처 & 머티리얼**: 역할별 식별 컬러(바이저 발광 색상 등) 부여
+- [x] **1. `design/Weapons/Wep_ARC42_Valkyrie.blend` (ARC-42 '발키리' 전자기 가속 돌격소총 - 메인 무기, 22개 파트 통합, 0.88m, 4종 소켓 부착)**
+- [x] **2. `design/Weapons/Wep_Bergelmir09_Shotgun.blend` (베르겔미르-09 중플라즈마 산탄총, 17개 파트 통합, 0.78m, 4종 소켓 부착)**
+- [x] **3. `design/Weapons/Wep_KronosV_RailDMR.blend` (크로노스-V 고주파 레일 DMR, 21개 파트 통합, 1.18m, 4종 소켓 부착)**
+- [x] **4. `design/Weapons/Wep_Aegis300_SmartSMG.blend` (이지스-300 분산형 스마트 SMG, 20개 파트 통합, 0.62m, 4종 소켓 부착)**
+- [x] **5. `design/Weapons/Wep_HeliosX_BeamCannon.blend` (헬리오스-X 극초단파 집속 빔 캐넌, 26개 파트 통합, 1.15m, 4종 소켓 부착)**
+
+#### 부가 무기 16종 (Secondary / Sidearm Weapons & Launchers — `design/Weapons/Secondary/`)
+> 16개 개별 무기군 분할 및 `(0,0,0)` 정렬 완료 (`Wep_Sec_01.blend` ~ `Wep_Sec_16.blend`)
+
+- [x] `Wep_Sec_01.blend` ~ `Wep_Sec_08.blend` (스나이퍼, 불펍 AR, 펄스 캐넌, 로켓 다트, 트윈 SMG, 마이크로 미사일, 블래스터 피스톨, 배틀 카빈)
+- [x] `Wep_Sec_09.blend` ~ `Wep_Sec_16.blend` (마크스맨 라이플, 정밀 DMR, 골든 로켓 다트, 서브-블래스터, 컴팩트 SMG, 빔 랜스, 에너지 런처, RPG 런처)
+
+#### 탄환 및 발사체 9종 (Bullets & Projectiles — `design/Weapons/Bullets/`)
+> 9종 개별 발사체 분할 및 `(0,0,0)` 정렬 완료 (`Wep_Bullet_01.blend` ~ `Wep_Bullet_09.blend`)
+
+- [x] `Wep_Bullet_01.blend` ~ `Wep_Bullet_09.blend` (에너지 캡슐, 키네틱 다트, 핀드 미사일, 듀얼 포드, 아틸러리 쉘, 마이크로 시커, 토피도, 플라즈마 페네트레이터, 폭발체 오브)
 
 ---
 
-### Phase 5: 오디오 & 사운드 에셋 (`design/Audio/`)
-> 타격감, 공간감, 전술적 피드백을 전달하는 핵심 효과음
+### Phase 3: 플레이어 아바타 6종 (`design/Characters/Players/`)
+> 6종 개별 `.blend` 분리, 원점/소켓 정렬 + **Armature 리깅 · 스키닝 · 120f `*_Combat_Idle` 적용 완료** (`rig_all_characters_and_monsters.py`)
 
-- [ ] **1. 무기 효과음 (`Audio/Weapons/`)**
-  - [ ] `SFX_Wep_MachineGun_Fire.wav` (기관총 연사/단발 파열음)
-  - [ ] `SFX_Wep_MachineGun_Reload.wav` (탄창 분리/결착 철컥음)
-  - [ ] `SFX_Wep_Plasma_Charge.wav` (프레데터식 고주파 차징 충전음)
-  - [ ] `SFX_Wep_Plasma_Fire.wav` (폭발적 에너지 펄스 발사음)
-  - [ ] `SFX_Wep_Knife_Swing.wav` / `_Hit.wav` (단검 공기 가르는 소리 및 타격음)
-  - [ ] `SFX_Wep_DryFire.wav` (탄약 소진 시 공이 치는 틱 소리)
-- [ ] **2. 이동 및 3단계 자세 효과음 (`Audio/Movement/`)**
-  - [ ] `SFX_Move_Step_Stand.wav` (서서 달리기/걷기 발소리)
-  - [ ] `SFX_Move_Step_Crouch.wav` (앉아서 천천히 걷는 조용한 발소리)
-  - [ ] `SFX_Move_Crawl_Prone.wav` (포복 시 군복과 지면이 바스락 비벼지는 기어가는 소리)
-  - [ ] `SFX_Move_Stance_Transition.wav` (서기↔앉기↔포복 전환 시 전술 조끼 장비 쓸림음)
-- [ ] **3. 피탄(Impact) & 환경 효과음 (`Audio/Impacts/`, `Audio/Ambience/`)**
-  - [ ] `SFX_Impact_Concrete.wav` (벽/엄폐물 콘크리트 튀는 피탄음)
-  - [ ] `SFX_Impact_Metal.wav` (금속 기둥/쉴드 도탄 팅 소리)
-  - [ ] `SFX_Impact_Flesh.wav` (신체/안드로이드 피격 타격음)
-  - [ ] `SFX_Ambience_RoomTone.wav` (긴장감 있는 전장 배경 앰비언스)
-- [ ] **4. 적 무전 및 피드백 (`Audio/Voice/`, `Audio/UI/`)**
-  - [ ] `SFX_Radio_Chirp.wav` (적 LLM 전술 대사 출력 전 치익 무전 노이즈)
-  - [ ] `SFX_UI_Hitmarker.wav` (총알 적중 시 콜오브듀티 스타일 경쾌한 찰칵 소리)
-  - [ ] `SFX_UI_Headshot.wav` (헤드샷 치명타 적중 시 맑은 금속성 띵 소리)
-  - [ ] `SFX_UI_KillConfirm.wav` (적 처치 확인 묵직한 완료음)
+- [x] `SK_Player_AssaultOutrider.blend` (메인 클래스, 휴머노이드 18본)
+- [x] `CH_Avatar_VanguardBreaker.blend` (돌격형, 휴머노이드 18본)
+- [x] `CH_Avatar_GhostRecon.blend` (정찰 크롤러 메카, 7본)
+- [x] `CH_Avatar_StrikeGear.blend` (고속 기동형, 휴머노이드 18본)
+- [x] `CH_Avatar_SentinelDefender.blend` (중화기병, 휴머노이드 18본)
+- [x] `CH_Avatar_Infiltrator.blend` (침투 특수병, 휴머노이드 18본)
 
 ---
 
-### Phase 6: Unity 임포트 & 프리팹 패키징
-> 엔진 런타임용 최종 연결
+### Phase 4: 몬스터 및 보스 크리처 (`design/Characters/Monsters/`)
 
-- [ ] `design/`의 각 모델을 `development/Assets/Art/Models/`로 FBX 익스포트
-- [ ] Unity 인스펙터에서 Rig = Humanoid 설정 및 소켓 Transform 연결
-- [ ] 무기 및 적 캐릭터 프리팹(`.prefab`) 생성 및 콜라이더/히트박스 세팅
+- [x] **결전 보스 `CH_Boss_ArchDreadRaze.blend`** (`work.blend` 25본 리깅, 120f 애니메이션, Unity FBX 48,596 Tris + 4K PBR 4종 익스포트, `DragonFlightBreath.unity` 완료)
+- [x] **일반 몬스터 5종 (개별 `.blend` 분리 + Armature 리깅 · 120f `*_Combat_Idle` 완료)**
+  - [x] `CH_Monster_Stalker.blend` (4족 표범+꼬리, 16본)
+  - [x] `CH_Monster_XenoTrooper.blend` (외계 전사, 휴머노이드 18본)
+  - [x] `CH_Monster_GuardianBeast.blend` (고릴라형 비스트, 14본)
+  - [x] `CH_Monster_SporeFlyer.blend` (4날개 비행 드론, 6본)
+  - [x] `CH_Monster_TitanBreaker.blend` (중장갑 타이탄 거인, 휴머노이드 18본)
+
+---
+
+### Phase 5: 사이버네틱 HUD & 비전 필터 디자인 (`design/UI/`)
+> `sample.md`의 전술 HUD 전체 구성 및 **실제 화면에서 글자가 잘리거나 세로로 줄바꿈되지 않는 레이아웃 규격**
+
+- [ ] **1. 상단 바 (Top Header Panels)**
+  - [ ] **좌측 작전 텔레메트리 패널**: `SEC-04 EXCAVATION` (시안 핑 도트), `REC [00:41:19]`, `O2: 97.4% | TEMP: -4.2°C | RAD: 14 mSv/h`, `ATMOSPHERE: CONTAMINATED / BIO-HAZARD L-4`
+  - [ ] **중앙 전술 디지털 나침반**: `NW 315 | N 004° | 045 NE` (마우스 조준 연동) + `TARGET: SPECIMEN-09 EXTERMINATION`
+  - [ ] **우측 근접 위협 경보 패널**: `PROXIMITY ALERT : CRITICAL`, 5칸 분할 적색 위협 게이지 바, 실시간 거리 표시(`HOSTILE TARGET / DIST: 14.2 M`)
+- [ ] **2. 중앙 조준선 & 타깃 락 (Center Reticle & Target Lock)**
+  - [ ] 시안 외곽 링 + 회전 점선 링 + 상하좌우 시안 발광 브래킷 + 중앙 조준 도트 + 격발 시 확장 애니메이션
+  - [ ] 적색 타깃 락온 코너 브래킷 4개 + 하단 식별 배지(`LOCKED: BIOTITAN // HOSTILE`)
+- [ ] **3. 하단 바 (Bottom Footer Panels - 글자 세로 깨짐/잘림 원천 방지 설계)**
+  - [ ] **하단 좌측 바이탈 & 슈트 패널**:
+    - `SHIELD MATRIX` 시안 그라데이션 바 (`85%`)
+    - `VITALITY` 에메랄드 그라데이션 체력 바 (`100%`)
+    - `BATTERY: 98% | STAMINA: OPTIMAL` 상태 표시줄
+  - [ ] **하단 중앙 인터랙티브 전술 컨트롤 바 & 키 가이드**:
+    - 5종 클릭/단축키 버튼: `[사격 FIRE]`, `[재장전]`, `[야간투시]`, `[열화상]`, `[택티컬 라이트]`
+    - 하단 조작 키 레전드: `L-CLICK 무기 격발 | R 재장전 | N / T 투시 모드 변경 | F 라이트 | DRAG 시점 탐색`
+    - **텍스트 세로 줄바꿈/잘림 방지**: 모든 버튼 및 가이드 텍스트에 `No Wrap(줄바꿈 금지)` 및 `ContentSizeFitter(Preferred Width)` + 여유 패딩(`≥16px`)을 적용해 **단 한 글자도 세로로 꺾이거나 잘리지 않도록 보장**
+  - [ ] **하단 우측 30M 레이더 미니맵 & 탄약 매트릭스**:
+    - **30M 전술 레이더 (`RADAR 30M RANGE`)**: 동심원 그리드, 360도 회전 스윕 라인, 플레이어 중앙 시안 도트, 몬스터 적색 핑 블립
+    - **무기 탄약 매트릭스**: `PULSE CARBINE | FULL-AUTO`, 대형 네온 잔탄 카운터(`36 / 45`), 잔탄 게이지 바(25% 미만 시 적색 전환), `MAG: 4/4 | TYPE: KINETIC-PL`
+- [ ] **4. 화면 오버레이 & 비전 모드 이펙트**
+  - [ ] 비네트(`Vignette`), 스캔라인(`Scanline`), 적색 위협 테두리 점멸(`Alarm Border`)
+  - [ ] **야간투시(`NVG`)** 그린 틴트 및 **열화상(`Thermal`)** 오렌지/바이올렛 틴트 오버레이
+
+---
+
+### Phase 6: 오디오 & VFX 에셋 (Unity 직접 임포트 기준)
+> Blender(`.blend`)와는 무관하게 Unity(`development/Assets/`)에 직접 적용. **Python 합성(`.wav` 생성)은 사용하지 않음.**
+
+- [ ] **1. 오디오 (보유 에셋 + 외부 오디오 AI)**
+  - [ ] 총기/재장전/발소리: 구매 에셋 `Weapon Soldier Sounds Pack Fps` 임포트 및 매핑
+  - [ ] 보스 브레스/괴수 포효/UI/BGM: 외부 오디오 AI(ElevenLabs 등)로 생성 후 Unity 배치
+- [ ] **2. VFX (보유 에셋 활용)**
+  - [ ] 보스 플라즈마 브레스, 총구 화염, 탄궤적, 피격 이펙트: 구매 에셋(`100 베스트 이펙트 패키지`, `Rocket Trail VFX pack`, `Hit Impact Effects FREE` 등) 적용
+  - [ ] `SFX_Ambience_ExcavationRoom.wav` (지하 발굴 기지 저주파 룸톤 및 비상 경보음)
+  - [ ] 이동/자세 전환 발소리 (`Stand`, `Crouch`, `Prone`) 및 재질별 피탄음 (`Concrete`, `Metal`, `Flesh`)

@@ -45,7 +45,10 @@ flowchart TD
 - **특징**: `UnityEngine` 의존성이 전혀 없는 순수 C# (POCO). 단위 테스트가 즉시 가능함.
 - **Entities**:
   - `Health`: 현재/최대 체력, 피격, 사망 상태 관리.
-  - `WeaponStats`: 사거리, 데미지, 연사 속도, 탄창 크기, 무기 타입(기관총/레이저/단검).
+  - `WeaponStats`: 사거리, 데미지, 연사 속도, 탄창 크기, 무기 타입(권총/기관총/저격총/레이저/단검), 발사 모드(단발/연발).
+  - `RecoilPattern`: 단발(즉각 킥+빠른 복구) 및 연발(수직 누적+수평 흔들림+점진 복구) 물리 반동 데이터 및 감쇄 연산 규칙.
+  - `HeadBobCalculator`: 이동 속도와 자세(서기/앉기/포복)에 따른 발걸음 주기 연산, 카메라 8자 진동 진폭/주파수 및 발소리 접지점 계산.
+  - `LaserSightState`: 레이저 포인터 On/Off 상태 및 지향사격 탄퍼짐 감소 보정 계수.
   - `TacticalPlan`: LLM이 결정한 목표 행동(`ActionType`), 목표 지점, 대사, 공격성.
 - **Value Objects**:
   - `DamageInfo`: 피해량, 관통력, 타격 부위.
@@ -76,6 +79,9 @@ flowchart TD
 ### 4) Infrastructure Layer (`Assets/Scripts/4_Infrastructure/`)
 - **Unity Views**:
   - `CharacterControllerView`: 실제 플레이어 이동 및 물리 처리.
+  - `HeadBobView`: 발걸음 주기에 맞춘 카메라 8자 흔들림(Head Bob) 및 무기 스웨이(Weapon Sway), 발소리 SFX 동기화.
+  - `LaserSightView`: 총기 레일 장착 레이저 빔(LineRenderer) 및 표면 도트 투사.
+  - `ProceduralRecoilView`: 단발/연발 스프링 기반 절차적 카메라 킥백 및 무기 반동 연출.
   - `NavMeshAgentView`: Unity `NavMeshAgent`를 래핑하여 `INavMeshPort` 구현.
   - `CanvasHUDView`: 실제 UGUI/TextMeshPro 컴포넌트 제어.
   - `AudioServiceView`: Unity `AudioSource`와 3D 공간 음향(Spatial Audio)을 활용해 `IAudioPort` 구현.
@@ -236,6 +242,47 @@ flowchart TD
 - **흉부 중앙 오버차지 코어 (Heart)**: 2.5x 데미지 부여 및 보스 방어막(Energy Shield) 급속 파괴.
 - **LLM 보스 전술 AI**:
   - 압도적인 위압감의 사령관 보이스 출력 ("전 화력 기동, 전장을 불태워라!", "장갑 50% 손상, 리미터 해제... 전원 섬멸한다!")
+
+---
+
+## 7. 전투 구현 컴포넌트 구조 (`Assets/Scripts/Combat/`)
+
+실제 구현 및 `SampleScene.unity`에 연동된 핵심 전투 서브시스템입니다.
+
+```mermaid
+flowchart LR
+    Player["FPSController<br/>- WASD / Look / Jump<br/>- Recoil Pitch Absorption"]
+    Weapon["FPSWeaponView<br/>- 1인칭 손/무기 뷰모델<br/>- 우클릭 ADS 조리쇠 정렬<br/>- 절차적 스프링 킥백 반동<br/>- R키 탄창 분리/결합 애니메이션"]
+    Impact["HitImpactSystem<br/>- Raycast 사격 판정<br/>- Cyan Tracer 탄도 궤적<br/>- Hit_01/02 스파크/폭발<br/>- BloodEffect1 혈흔 & kick.wav"]
+    Monster["TargetMonster<br/>- 바이오 타이탄 (외골격/코어)<br/>- 피격 넉백 Flinch & 적색 점멸<br/>- 체력 관리 및 리스폰"]
+    HUD["FPSHUD<br/>- 동적 크로스헤어<br/>- X자 히트마커<br/>- 잔탄수 (30/120)<br/>- 몬스터 체력 바"]
+
+    Player --> Weapon
+    Weapon --> Impact
+    Impact --> Monster
+    Impact --> HUD
+```
+
+### 컴포넌트별 상세 역할
+1. **`FPSController`**:
+   - `CharacterController` 기반 1인칭 이동/시점 제어.
+   - 마우스 Pitch/Yaw 회전 및 `AddRecoilPitch`를 통한 총기 반동 흡수.
+2. **`FPSWeaponView`**:
+   - 1인칭 손(`SK_Player_AssaultOutrider` 팔 메쉬) + 총기(`Wep_ARC42_Valkyrie`) 렌더링.
+   - **ADS (Aim Down Sights)**: 우클릭 시 `adsPosition = (0.1117, -0.206, 0.56)`, `adsRotation = (5.75, 11.88, 1.08)`으로 총열을 카메라 레이캐스트 정면 축과 평행·중앙 정렬하고 FOV를 60에서 45로 줌인 (`TutorialStageHUD`는 ADS 시 정중앙 3px 적색 홀로 도트 표시).
+   - **Procedural Recoil**: 격발 시 후방 킥백 및 상탄 들림, 스프링 감쇠 복원.
+   - **Reloading Animation**: 실제 `Wep_Magazine` 메쉬가 아래로 분리되고 새 탄창이 결합되는 3단계 코루틴 절차적 모션.
+3. **`HitImpactSystem`**:
+   - 카메라 전방 레이캐스트 사격 및 충돌체 분석.
+   - 벽/금속 피격 시 `Hierarchy` 스케일 `Hit_01.prefab`(`0.38x`) 스파크 생성.
+   - 몬스터 피격 시 시야를 가리지 않는 콤팩트 다크 크림슨 미스트(`0.24x`) + 사이버 장갑 스파크(`0.25x` / 크리티컬 `0.34x`) + `EnemyCombatAI.ReceiveBulletHit` 호출 + `TutorialStageHUD.SpawnDamagePopup` 호출.
+4. **`EnemyCombatAI` (물리 피격 반응 & Blender 애니메이션)**:
+   - Blender 키프레임 `AnimatorController` 실행 후 `LateUpdate` 감쇄 스프링으로 탄환 진행 방향에 맞춘 `Chest`/`Neck`/`Head`/어깨 본 방향성 플린치(Hit-Flinch) 적용.
+   - `MaterialPropertyBlock` `_EmissionColor`로 모든 PBR 머티리얼 슬롯 전신 피격 플래시, 순간 히트스톱(`0.065~0.095s`)·경직·넉백 슬라이드 및 총알 방향 후방 사망 붕괴 처리.
+5. **`TutorialStageHUD`**:
+   - 지향사격 십자 크로스헤어 + 정조준(ADS) 3px 중앙 적색 홀로 도트 + 일반/크리티컬 X자 히트마커.
+   - 피격된 적 머리 위 월드스페이스 HP 바(잔상 트레일) 및 플로팅 데미지(`-35` / `CRIT`), 실시간 잔탄·자세·구역 목표·보스 체력 바 오버레이.
+
 
 
 
